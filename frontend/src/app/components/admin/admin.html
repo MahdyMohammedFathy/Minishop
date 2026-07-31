@@ -1,0 +1,193 @@
+<div class="admin-container">
+  <!-- Sidebar -->
+  <aside class="admin-sidebar glass-card">
+    <h2>Admin Panel</h2>
+    <ul class="admin-nav">
+      <li [class.active]="currentTab === 'products'" (click)="switchTab('products')">
+        📦 Products
+      </li>
+      <li [class.active]="currentTab === 'orders'" (click)="switchTab('orders')">
+        🛒 Orders
+      </li>
+      <li [class.active]="currentTab === 'users'" (click)="switchTab('users')">
+        👥 Users
+      </li>
+    </ul>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="admin-content glass-card">
+    <div *ngIf="isLoading" class="loading-state">
+      <p>Loading data...</p>
+    </div>
+
+    <!-- Products Tab -->
+    <div *ngIf="!isLoading && currentTab === 'products'" class="tab-pane">
+      <div class="tab-header">
+        <h3>Manage Products</h3>
+        <button class="btn btn-primary" (click)="openAddProductModal()">+ Add Product</button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Image</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let product of products">
+              <td><img [src]="product.imageUrl" alt="img" class="thumb"></td>
+              <td>{{ product.name }}</td>
+              <td><span class="badge">{{ product.category }}</span></td>
+              <td>${{ product.price }}</td>
+              <td>{{ product.stock }}</td>
+              <td>
+                <div class="actions">
+                  <button class="btn btn-sm btn-outline" (click)="openEditProductModal(product)">Edit</button>
+                  <button class="btn btn-sm btn-danger" (click)="deleteProduct(product._id)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Orders Tab -->
+    <div *ngIf="!isLoading && currentTab === 'orders'" class="tab-pane">
+      <div class="tab-header">
+        <h3>Waiting List & Orders</h3>
+      </div>
+
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Items</th>
+              <th>Total ($)</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let order of orders">
+              <td>
+                <div>{{ order.user?.name || 'Unknown' }}</div>
+                <div style="font-size: 0.8rem; color: #a0aec0;">{{ order.user?.email }}</div>
+              </td>
+              <td>{{ order.products?.length || 0 }} items</td>
+              <td>${{ order.totalPrice }}</td>
+              <td>{{ order.createdAt | date:'shortDate' }}</td>
+              <td>
+                <span class="badge" 
+                      [class.success]="order.status === 'approved'"
+                      [class.danger]="order.status === 'rejected'"
+                      [class.warning]="order.status === 'pending'">
+                  {{ order.status }}
+                </span>
+              </td>
+              <td>
+                <div class="actions" *ngIf="order.status === 'pending'">
+                  <button class="btn btn-sm btn-primary" style="background: var(--success);" (click)="updateOrderStatus(order._id, 'approved')">Approve</button>
+                  <button class="btn btn-sm btn-danger" (click)="updateOrderStatus(order._id, 'rejected')">Reject</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Users Tab -->
+    <div *ngIf="!isLoading && currentTab === 'users'" class="tab-pane">
+      <div class="tab-header">
+        <h3>Manage Users</h3>
+      </div>
+
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Verified</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of users">
+              <td>{{ user.name }}</td>
+              <td>{{ user.email }}</td>
+              <td>
+                <span class="badge" [class.admin-badge]="user.role === 'admin'">{{ user.role }}</span>
+              </td>
+              <td>
+                <span class="badge" [class.success]="user.isEmailVerified">{{ user.isEmailVerified ? 'Yes' : 'No' }}</span>
+              </td>
+              <td>
+                <div class="actions">
+                  <button *ngIf="user.role !== 'admin'" class="btn btn-sm btn-danger" (click)="deleteUser(user._id)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Product Modal -->
+<div class="modal-overlay" *ngIf="showProductModal">
+  <div class="modal glass-card">
+    <div class="modal-header">
+      <h3>{{ isEditingProduct ? 'Edit Product' : 'Add New Product' }}</h3>
+      <button class="close-btn" (click)="closeProductModal()">×</button>
+    </div>
+    <form [formGroup]="productForm" (ngSubmit)="saveProduct()">
+      <div class="form-group">
+        <label>Name</label>
+        <input type="text" formControlName="name" class="form-control">
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category</label>
+          <input type="text" formControlName="category" class="form-control">
+        </div>
+        <div class="form-group">
+          <label>Price ($)</label>
+          <input type="number" formControlName="price" class="form-control">
+        </div>
+        <div class="form-group">
+          <label>Stock</label>
+          <input type="number" formControlName="stock" class="form-control">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Image URL</label>
+        <input type="url" formControlName="imageUrl" class="form-control">
+      </div>
+
+      <div class="form-group">
+        <label>Description</label>
+        <textarea formControlName="description" class="form-control" rows="3"></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" (click)="closeProductModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="productForm.invalid">Save</button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,39 @@
+<div class="auth-container">
+  <div class="auth-card glass-card">
+    <div class="auth-header">
+      <h2>Verify Email</h2>
+      <p>We've sent a 6-digit code to <strong>{{ email }}</strong></p>
+    </div>
+
+    <div *ngIf="errorMessage" class="error-message">
+      {{ errorMessage }}
+    </div>
+    
+    <div *ngIf="successMessage" class="success-message">
+      {{ successMessage }}
+    </div>
+
+    <form [formGroup]="verifyForm" (ngSubmit)="onSubmit()" class="auth-form">
+      <div class="form-group">
+        <label for="otp">Verification Code (OTP)</label>
+        <input 
+          type="text" 
+          id="otp" 
+          formControlName="otp" 
+          class="form-control text-center tracking-widest" 
+          placeholder="000000"
+          maxlength="6"
+          [class.is-invalid]="verifyForm.get('otp')?.invalid && verifyForm.get('otp')?.touched"
+        >
+        <span class="error-text" *ngIf="verifyForm.get('otp')?.invalid && verifyForm.get('otp')?.touched">
+          Please enter the 6-digit code.
+        </span>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="verifyForm.invalid || isLoading">
+        <span *ngIf="isLoading" class="spinner"></span>
+        <span *ngIf="!isLoading">Verify & Login</span>
+      </button>
+    </form>
+  </div>
+</div>
